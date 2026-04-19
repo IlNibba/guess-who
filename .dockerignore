@@ -1,0 +1,15 @@
+# Node modules (rebuilt inside Docker)
+node_modules
+server/node_modules
+
+# Build output (generated during Docker build)
+dist
+
+# Git
+.git
+.gitignore
+
+# Dev tools
+.env
+.env.*
+*.log
