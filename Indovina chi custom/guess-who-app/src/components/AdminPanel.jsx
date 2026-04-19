@@ -8,7 +8,10 @@ import {
 } from 'lucide-react';
 
 // ─── Server URL (stessa logica del socket) ──────────────────────────────────
-const SERVER_URL = `${window.location.protocol}//${window.location.hostname}:3001`;
+// Dev: backend su porta separata :3001 | Production: stesso origin, path relative
+const SERVER_URL = import.meta.env.DEV
+  ? `${window.location.protocol}//${window.location.hostname}:3001`
+  : '';
 
 // ─── API helpers ────────────────────────────────────────────────────────────
 async function apiFetchSets() {

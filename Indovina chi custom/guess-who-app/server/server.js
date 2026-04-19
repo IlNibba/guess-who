@@ -5,17 +5,35 @@ const cors    = require('cors');
 const fs      = require('fs');
 const path    = require('path');
 
+const isProd = process.env.NODE_ENV === 'production';
+
 const app = express();
-app.use(cors());
-// app.use(express.json());
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ limit: "50mb", extended: true }));
+
+// In production the frontend is served from the same origin — no CORS needed.
+// In dev we allow all origins so the Vite dev-server (port 5173) can reach us.
+if (!isProd) app.use(cors());
+
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// ─── Serve built frontend (production only) ───────────────────────────────────
+const STATIC_DIR = path.join(__dirname, 'public');
+if (isProd && fs.existsSync(STATIC_DIR)) {
+  app.use(express.static(STATIC_DIR));
+}
 
 const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: '*', methods: ['GET', 'POST'] } });
+const io = new Server(server, {
+  cors: isProd ? false : { origin: '*', methods: ['GET', 'POST'] }
+});
 
-// ─── Scoreboard file persistence ────────────────────────────────────────────
-const SCOREBOARD_PATH = path.join(__dirname, 'scoreboard.json');
+// ─── Persistent data directory ────────────────────────────────────────────────
+// In Docker: mount a volume to /data and set DATA_DIR=/data
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// ─── Scoreboard file persistence ─────────────────────────────────────────────
+const SCOREBOARD_PATH = path.join(DATA_DIR, 'scoreboard.json');
 
 function loadScoreboard() {
   try {
@@ -63,7 +81,7 @@ function recordMatch(winnerName, loserName, winnerScore, loserScore) {
 }
 
 // ─── Sets file persistence ────────────────────────────────────────────────────
-const SETS_PATH = path.join(__dirname, 'sets.json');
+const SETS_PATH = path.join(DATA_DIR, 'sets.json');
 
 function loadSets() {
   try { return JSON.parse(fs.readFileSync(SETS_PATH, 'utf8')); }
@@ -308,8 +326,15 @@ io.on('connection', (socket) => {
 });
 
 
-// ─── Avvio ───────────────────────────────────────────────────────────────────
+// ─── Health & SPA fallback ────────────────────────────────────────────────────
 app.get('/health', (_, res) => res.json({ status: 'ok', rooms: rooms.size }));
+
+// SPA catch-all: return index.html for any non-API route (production only)
+if (isProd && fs.existsSync(STATIC_DIR)) {
+  app.get('*', (_, res) => res.sendFile(path.join(STATIC_DIR, 'index.html')));
+}
+
+// ─── Avvio ───────────────────────────────────────────────────────────────────
 
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, '0.0.0.0', () => {

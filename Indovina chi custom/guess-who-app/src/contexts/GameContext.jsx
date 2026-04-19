@@ -1,7 +1,11 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { io } from 'socket.io-client';
 
-const SOCKET_URL = `${window.location.protocol}//${window.location.hostname}:3001`;
+// In dev (Vite) the backend runs separately on :3001.
+// In production the Express server serves both frontend and socket on the same origin.
+const SOCKET_URL = import.meta.env.DEV
+  ? `${window.location.protocol}//${window.location.hostname}:3001`
+  : window.location.origin;
 
 const GameContext = createContext(null);
 

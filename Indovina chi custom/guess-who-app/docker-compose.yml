@@ -1,0 +1,25 @@
+version: '3.9'
+
+services:
+  indovina-chi:
+    # Sostituisci con il tuo image dopo averlo pubblicato su ghcr.io:
+    #   image: ghcr.io/TUO-USERNAME/TUO-REPO:latest
+    # Oppure builda localmente:
+    build: .
+    container_name: indovina-chi
+    ports:
+      - "3000:3000"        # Cambia la porta host se 3000 è occupata
+    volumes:
+      - ./data:/data       # Persistenza scoreboard + set personaggi
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATA_DIR=/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes: {}
